@@ -541,7 +541,9 @@ impl<'a> Machine<'a> {
         }
     }
 
-    fn statement(&mut self, statement: &StmtKind) -> Result<()> {
+    /// Whether a statement kind is allowed in the current context: in a segment, in a channel,
+    /// or anywhere. Returns an error if the statement is in the wrong place.
+    fn check_statement_context(&self, statement: &StmtKind) -> Result<()> {
         let in_segment = matches!(
             statement,
             StmtKind::Define { .. }
@@ -568,6 +570,11 @@ impl<'a> Machine<'a> {
         if !any && !in_channel && !is_sync {
             self.only_in_segment(in_segment)?;
         }
+        Ok(())
+    }
+
+    fn statement(&mut self, statement: &StmtKind) -> Result<()> {
+        self.check_statement_context(statement)?;
         match statement {
             StmtKind::Param {
                 name,
